@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Comisiones KSA - Vendedores</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #f7f5f0;
+    color: #2c2c2c;
+    line-height: 1.5;
+    padding: 24px 16px;
+  }
+
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  /* ===== ENCABEZADO ===== */
+  header {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    border-left: 5px solid #1f4e8a;
+  }
+  header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: #1f4e8a;
+    margin-bottom: 6px;
+  }
+  header p {
+    color: #6b6b6b;
+    font-size: 14px;
+  }
+
+  /* ===== TARJETAS DE PARÁMETROS ===== */
+  .params-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .param-card {
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    position: relative;
+  }
+  .param-card label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1f4e8a;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .param-card input,
+  .param-card select {
+    width: 100%;
+    border: 1px solid #d9d4c7;
+    border-radius: 6px;
+    padding: 9px 11px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #2c2c2c;
+    background: #fdfcf8;
+    font-family: inherit;
+  }
+  .param-card input:focus,
+  .param-card select:focus {
+    outline: none;
+    border-color: #1f4e8a;
+    background: #ffffff;
+  }
+  .param-card .computed {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1f4e8a;
+    padding: 6px 0 2px;
+  }
+  .param-card .hint {
+    font-size: 11px;
+    color: #8a8a8a;
+    margin-top: 4px;
+  }
+
+  /* ===== TIP / TOOLTIP ===== */
+  .tip-icon {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #e67e22;
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 16px;
+    cursor: help;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  /* ===== SECCIONES DE TABLA ===== */
+  .section {
+    background: #ffffff;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    overflow: hidden;
+  }
+  .section-header {
+    padding: 14px 22px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    color: #ffffff;
+  }
+  .section-header.normal { background: #1f4e8a; }
+  .section-header.especial { background: #e67e22; }
+  .section-header.gdis { background: #c0392b; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  thead th {
+    background: #faf8f3;
+    font-weight: 700;
+    color: #4a4a4a;
+    text-align: right;
+    padding: 11px 12px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 2px solid #e5e0d3;
+    position: relative;
+  }
+  thead th:first-child { text-align: left; }
+  thead th.tip-th { cursor: help; }
+  thead th.tip-th:hover { background: #f0ece1; }
+
+  tbody td {
+    padding: 9px 12px;
+    text-align: right;
+    border-bottom: 1px solid #f0ece1;
+    color: #2c2c2c;
+  }
+  tbody td:first-child {
+    text-align: left;
+    font-weight: 600;
+    color: #2c2c2c;
+  }
+  tbody tr:hover { background: #fdfcf8; }
+
+  tbody input {
+    width: 100%;
+    border: 1px solid #d9d4c7;
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-size: 14px;
+    text-align: right;
+    font-family: inherit;
+    background: #fdfcf8;
+  }
+  tbody input:focus {
+    outline: none;
+    border-color: #1f4e8a;
+    background: #ffffff;
+  }
+  tbody td.computed {
+    color: #1f4e8a;
+    font-weight: 600;
+  }
+  tbody td.negative {
+    color: #c0392b;
+    font-weight: 600;
+  }
+  tbody td.muted {
+    color: #a8a8a8;
+  }
+
+  /* ===== TOTAL ===== */
+  .totals {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 24px 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    border-left: 5px solid #1f4e8a;
+  }
+  .totals-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+  }
+  .total-item .label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #6b6b6b;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+  .total-item .value {
+    font-size: 22px;
+    font-weight: 700;
+    color: #1f4e8a;
+  }
+  .total-item.final .value {
+    font-size: 32px;
+    color: #c0392b;
+  }
+  .total-item.marketplace-item .value {
+    color: #e67e22;
+  }
+  .total-item.marketplace-item .label {
+    color: #e67e22;
+  }
+  .total-item .sub {
+    font-size: 12px;
+    color: #8a8a8a;
+    margin-top: 3px;
+  }
+
+  /* ===== MARKETPLACE BOX ===== */
+  .marketplace {
+    background: #fff8ec;
+    border: 1px solid #f0d9a8;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+    display: none;
+  }
+  .marketplace.visible { display: block; }
+  .marketplace h3 {
+    color: #e67e22;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+  }
+  .marketplace-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+  .marketplace-row label {
+    font-size: 13px;
+    color: #5a5a5a;
+    font-weight: 600;
+  }
+  .marketplace-row input {
+    border: 1px solid #d9d4c7;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 14px;
+    font-weight: 600;
+    width: 160px;
+    background: #fdfcf8;
+    font-family: inherit;
+  }
+  .marketplace-status {
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+  .marketplace-status.ok {
+    background: #d6eadb;
+    color: #1d6b3a;
+  }
+  .marketplace-status.no {
+    background: #f7d9d4;
+    color: #c0392b;
+  }
+
+  /* ===== CLASIFICACIÓN BOX ===== */
+  .classification {
+    background: #ecf3f9;
+    border: 1px solid #b8d4eb;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+    display: none;
+  }
+  .classification.visible { display: block; }
+  .classification h3 {
+    color: #1f4e8a;
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+  }
+  .classification-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 10px;
+  }
+  .classification-row label:first-child {
+    font-size: 13px;
+    color: #5a5a5a;
+    font-weight: 600;
+    min-width: 180px;
+  }
+  .radio-group {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .radio-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #2c2c2c;
+    cursor: pointer;
+    background: #ffffff;
+    padding: 6px 12px;
+    border: 1px solid #d9d4c7;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+  .radio-opt input[type="radio"] {
+    cursor: pointer;
+    accent-color: #1f4e8a;
+  }
+  #subtipoRow.hidden { display: none; }
+
+  /* ===== GUÍA INFERIOR ===== */
+  .guide {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 22px 28px;
+    margin-top: 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .guide h2 {
+    color: #1f4e8a;
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 14px;
+  }
+  .guide-item {
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    background: #faf8f3;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .guide-item strong {
+    color: #c0392b;
+  }
+  .guide-item code {
+    background: #ffffff;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-family: "SF Mono", Monaco, monospace;
+    font-size: 12px;
+    color: #1f4e8a;
+    border: 1px solid #e5e0d3;
+  }
+
+  /* ===== BOTÓN LIMPIAR ===== */
+  .actions {
+    text-align: right;
+    margin-bottom: 18px;
+  }
+  .btn {
+    background: #ffffff;
+    border: 1px solid #d9d4c7;
+    color: #4a4a4a;
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn:hover { background: #faf8f3; }
+
+  @media (max-width: 700px) {
+    table { font-size: 12px; }
+    thead th, tbody td { padding: 7px 6px; }
+    tbody input { padding: 5px 6px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <h1>Simulador de Comisiones KSA - Vendedores</h1>
+    <p>Calcula tu comisión llenando solo los campos en blanco. Pasa el cursor sobre los encabezados con <span class="tip-icon">?</span> para ver cómo se calcula cada dato.</p>
+  </header>
+
+  <!-- PARÁMETROS GENERALES -->
+  <div class="params-grid">
+
+    <div class="param-card">
+      <label>1. Tipo de Vendedor</label>
+      <select id="tipoVendedor">
+        <option value="mayoreo">Mayoreo</option>
+        <option value="menudeo">Menudeo</option>
+        <option value="subdistribucion">Subdistribución</option>
+      </select>
+      <div class="hint">Determina los márgenes esperados</div>
+    </div>
+
+    <div class="param-card">
+      <label>2. % Factor</label>
+      <input type="number" id="pctFactor" placeholder="Ingresa el %" step="0.000001" min="0">
+      <div class="hint">Porcentaje base de la comisión</div>
+    </div>
+
+    <div class="param-card">
+      <label>5. Meta Mensual ($)</label>
+      <input type="number" id="metaMensual" value="0" step="0.01" min="0">
+      <div class="hint">Tu meta de venta del mes</div>
+    </div>
+
+    <div class="param-card">
+      <label>6. Vta. Mes sin Filial ($)</label>
+      <input type="number" id="ventaMes" value="0" step="0.01" min="0">
+      <div class="hint">Lo que llevas vendido en el mes</div>
+    </div>
+
+    <div class="param-card">
+      <label>% Avance</label>
+      <div class="computed" id="pctAvance">0.00%</div>
+      <div class="hint">Punto 5 ÷ Punto 6 × 100</div>
+    </div>
+
+  </div>
+
+  <div class="actions">
+    <button class="btn" onclick="limpiarTodo()">Limpiar todo</button>
+  </div>
+
+  <!-- SECCIÓN NORMAL -->
+  <div class="section">
+    <div class="section-header normal">NORMAL</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Concepto</th>
+          <th class="tip-th" title="Margen Esperado: Es el margen objetivo según tipo de vendedor. Para MAYOREO=19%, MENUDEO=27%, SUBDISTRIBUCIÓN=19%. Lo determina la empresa, no lo cambias tú.">MRG ESPER <span class="tip-icon">?</span></th>
+          <th class="tip-th" title="Importe: ES EL DATO QUE TÚ LLENAS. Escribe el importe total vendido en este concepto durante el mes.">IMPORTE <span class="tip-icon">?</span></th>
+          <th class="tip-th" title="Margen: ES EL DATO QUE TÚ LLENAS. Escribe el porcentaje de margen real con el que vendiste (ejemplo: 15.89 = 15.89%).">MARGEN % <span class="tip-icon">?</span></th>
+          <th class="tip-th" title="Utilidad: SE CALCULA SOLA. Fórmula = Importe × Margen %. Es la ganancia generada por ese concepto.">UTILIDAD <span class="tip-icon">?</span></th>
+          <th class="tip-th" title="% Factor: SE CALCULA SOLA. Fórmula = (Margen / Margen Esperado) × % Factor general. Para crédito 38-60 se DIVIDE entre 2. Para crédito 61+ es CERO. Para corresponsabilidad se divide entre 2 y se multiplica por -1.">% FACTOR <span class="tip-icon">?</span></th>
+          <th class="tip-th" title="$ Importe: SE CALCULA SOLO. Fórmula = % Factor × Utilidad. Para corresponsabilidad va con signo negativo (te descuenta).">$ IMPORTE <span class="tip-icon">?</span></th>
+        </tr>
+      </thead>
+      <tbody id="tablaNormal"></tbody>
+    </table>
+  </div>
+
+  <!-- SECCIÓN ESPECIAL MRG REAL (URBANIZACIÓN) -->
+  <div class="section">
+    <div class="section-header especial">ESPECIAL: MARGEN REAL (URBANIZACIÓN)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Concepto</th>
+          <th class="tip-th" title="Margen Esperado para URBANIZACIÓN: Si el margen que pusiste es MENOR a 19%, se usa ese mismo margen como esperado. Si es MAYOR o IGUAL a 19%, se usa 19%. Se ajusta automáticamente.">MRG ESPER <span class="tip-icon">?</span></th>
+          <th class="tip-th" title="Importe: ES EL DATO QUE TÚ LLENAS. Importe vendido en obras/urbanización.">IMPORTE <span class="tip-icon">?</span></th>
+          <th class="tip-th" title="Margen: ES EL DATO QUE TÚ LLENAS. Porcentaje de margen real con el que vendiste.">MARGEN % <span class="tip-icon">?</span></th>
+          <th class="tip-th" title="Utilidad: SE CALCULA SOLA. Importe × Margen %.">UTILIDAD <span class="tip-icon">?</span></th>
+          <th class="tip-th" title="% Factor: SE CALCULA SOLA. Misma lógica que NORMAL pero el margen esperado se ajusta dinámicamente.">% FACTOR <span class="tip-icon">?</span></th>
+          <th class="tip-th" title="$ Importe: SE CALCULA SOLO. % Factor × Utilidad.">$ IMPORTE <span class="tip-icon">?</span></th>
+        </tr>
+      </thead>
+      <tbody id="tablaEspecial"></tbody>
+    </table>
+  </div>
+
+  <!-- SECCIÓN GDI's -->
+  <div class="section" id="seccionGdis">
+    <div class="section-header gdis">VENTA DE GDI's</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Concepto</th>
+          <th class="tip-th" title="Margen Esperado para GDI's: SIEMPRE 17%. Es más bajo porque son productos con margen distinto.">MRG ESPER <span class="tip-icon">?</span></th>
+          <th class="tip-th" title="Importe: ES EL DATO QUE TÚ LLENAS. Importe vendido de GDI's.">IMPORTE <span class="tip-icon">?</span></th>
+          <th class="tip-th" title="Margen: ES EL DATO QUE TÚ LLENAS. Porcentaje de margen real.">MARGEN % <span class="tip-icon">?</span></th>
+          <th class="tip-th" title="Utilidad: SE CALCULA SOLA. Importe × Margen %.">UTILIDAD <span class="tip-icon">?</span></th>
+          <th class="tip-th" title="% Factor: SE CALCULA SOLA. Para corresponsabilidad en GDI's el % factor es CERO (a diferencia de NORMAL).">% FACTOR <span class="tip-icon">?</span></th>
+          <th class="tip-th" title="$ Importe: SE CALCULA SOLO. % Factor × Utilidad.">$ IMPORTE <span class="tip-icon">?</span></th>
+        </tr>
+      </thead>
+      <tbody id="tablaGdis"></tbody>
+    </table>
+  </div>
+
+  <!-- MARKETPLACE (sólo menudeo) -->
+  <div class="marketplace" id="marketplaceBox">
+    <h3>📱 Facebook Marketplace (Solo Menudeo)</h3>
+    <div class="marketplace-row">
+      <label>Monto vendido en Marketplace ($):</label>
+      <input type="number" id="ventaMarketplace" value="0" step="0.01" min="0">
+      <div class="marketplace-status" id="marketplaceStatus">Sin venta Marketplace</div>
+    </div>
+    <div style="margin-top:10px; font-size:12px; color:#8a8a8a; line-height:1.6;">
+      <strong style="color:#e67e22;">Reglas KSA (Marketplace umbral $5,000):</strong><br>
+      • Avance ≥ 100% sin Marketplace = 100% de la comisión<br>
+      • Avance 70-99% sin Marketplace = comisión proporcional · Avance 70-99% con Marketplace ≥ $5,000 = 100% de la comisión<br>
+      • Avance 51-69% sin Marketplace = no se paga · Avance 51-69% con Marketplace ≥ $5,000 = 80% de la comisión<br>
+      • Avance 0-50% sin Marketplace = no se paga · Avance 0-50% con Marketplace ≥ $5,000 = comisión proporcional
+    </div>
+  </div>
+
+  <!-- CLASIFICACIÓN (sólo mayoreo y subdistribución) -->
+  <div class="classification" id="classificationBox">
+    <h3>🏆 Clasificación del Vendedor</h3>
+    <div class="classification-row">
+      <label>¿Tienes clasificación Oro, Plata o Bronce?</label>
+      <div class="radio-group">
+        <label class="radio-opt">
+          <input type="radio" name="clasificacion" value="si"> <span>Sí</span>
+        </label>
+        <label class="radio-opt">
+          <input type="radio" name="clasificacion" value="no" checked> <span>No</span>
+        </label>
+      </div>
+    </div>
+    <div class="classification-row" id="subtipoRow">
+      <label>Si No tienes clasificación, indica tu tipo:</label>
+      <div class="radio-group">
+        <label class="radio-opt">
+          <input type="radio" name="subtipo" value="calle" checked> <span>Vendedor de Calle (Meta fija $1,000,000)</span>
+        </label>
+        <label class="radio-opt">
+          <input type="radio" name="subtipo" value="subdistribucion"> <span>Vendedor de Subdistribución (Meta fija $600,000)</span>
+        </label>
+      </div>
+    </div>
+    <div style="margin-top:10px; font-size:12px; color:#8a8a8a; line-height:1.6;">
+      <strong style="color:#1d6b3a;">Regla Oro/Plata/Bronce:</strong>
+      Si tienes clasificación, se paga el <strong>100% de la comisión</strong> aunque no llegues a tu meta.
+      Si no la tienes, la comisión es <strong>proporcional</strong> a la venta alcanzada contra la meta fija de tu tipo
+      ($1,000,000 si eres de calle, $600,000 si eres de subdistribución).
+    </div>
+  </div>
+
+  <!-- TOTALES -->
+  <div class="totals">
+    <div class="totals-grid">
+      <div class="total-item">
+        <div class="label">Suma de $ Importes</div>
+        <div class="value" id="totalImportes">$0.00</div>
+        <div class="sub">Suma de todos los $ Importe de las tablas</div>
+      </div>
+      <div class="total-item">
+        <div class="label">Factor por Meta</div>
+        <div class="value" id="factorMeta">0%</div>
+        <div class="sub">Si avance ≥ 100% se usa 100%, si no, el avance real</div>
+      </div>
+      <div class="total-item marketplace-item" id="factorMktItem" style="display:none;">
+        <div class="label">Factor por Marketplace</div>
+        <div class="value" id="factorMktValue">0%</div>
+        <div class="sub" id="factorMktSub">Factor aplicado por reglas KSA de Marketplace</div>
+      </div>
+      <div class="total-item final">
+        <div class="label">💰 Comisión Final</div>
+        <div class="value" id="comisionFinal">$0.00</div>
+        <div class="sub">Suma × Factor por Meta (y reglas de Marketplace si aplica)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GUÍA -->
+  <div class="guide">
+    <h2>📘 Guía rápida: ¿cómo funciona?</h2>
+    <div class="guide-item">
+      <strong>1.</strong> Selecciona tu <strong>Tipo de Vendedor</strong>. Esto cambia los márgenes esperados automáticamente
+      (<code>Mayoreo/Subdistribución=19%</code>, <code>Menudeo=27%</code>, <code>GDI's siempre=17%</code>).
+    </div>
+    <div class="guide-item">
+      <strong>2.</strong> Captura tu <strong>% Factor</strong>, tu <strong>Meta</strong> y tu <strong>Venta del mes</strong>.
+      El % Avance se calcula solo.
+    </div>
+    <div class="guide-item">
+      <strong>3.</strong> En cada tabla, solo llena <strong>IMPORTE</strong> y <strong>MARGEN %</strong>.
+      Los demás valores se calculan automáticamente.
+    </div>
+    <div class="guide-item">
+      <strong>4.</strong> Reglas especiales del <code>% Factor</code>:
+      Crédito 1-37 = factor normal · Crédito 38-60 = factor ÷ 2 · Crédito 61+ = factor 0 ·
+      Corresponsabilidad en NORMAL/URBANIZACIÓN = factor ÷ 2 × (-1) · Corresponsabilidad en GDI's = 0.
+    </div>
+    <div class="guide-item">
+      <strong>5.</strong> Tu comisión final es la suma de los <code>$ Importe</code> multiplicada por tu <strong>Factor por Meta</strong>:
+      si alcanzas 100% o más, se paga el 100% de la comisión generada; si vas debajo, se paga proporcional al avance.
+    </div>
+    <div class="guide-item" id="guideMarketplace" style="display:none;">
+      <strong>6. Marketplace KSA (solo menudeo):</strong> El umbral mínimo es <code>$5,000</code>.<br>
+      • Avance ≥ 100%: cobras el <strong>100%</strong> aunque no tengas Marketplace.<br>
+      • Avance 70-99%: <strong>proporcional</strong> sin Mkt, o <strong>100%</strong> con Mkt ≥ $5,000.<br>
+      • Avance 51-69%: <strong>sin pago</strong> sin Mkt, o <strong>80%</strong> con Mkt ≥ $5,000.<br>
+      • Avance 0-50%: <strong>sin pago</strong> sin Mkt, o <strong>proporcional</strong> con Mkt ≥ $5,000.
+    </div>
+    <div class="guide-item" id="guideClasificacion" style="display:none;">
+      <strong>6. Clasificación (Mayoreo / Subdistribución):</strong> Si tienes clasificación <strong>Oro, Plata o Bronce</strong>,
+      cobras el <strong>100%</strong> de tu comisión generada aunque no alcances tu meta. Si <strong>no</strong> tienes clasificación,
+      tu comisión se paga proporcional a la venta alcanzada contra una meta fija: <code>$1,000,000</code> si eres vendedor de calle,
+      o <code>$600,000</code> si eres de subdistribución.
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// CONFIGURACIÓN DE CONCEPTOS Y MÁRGENES POR TIPO DE VENDEDOR
+// ============================================================
+
+const conceptos = [
+  { id: 'contado',         nombre: 'CONTADO',                    creditoTipo: 'contado' },
+  { id: 'cred1a37',        nombre: 'CRÉDITO 1 A 37 (100%)',      creditoTipo: '1a37' },
+  { id: 'cred38a60',       nombre: 'CRÉDITO 38 A 60 (50%)',      creditoTipo: '38a60' },
+  { id: 'cred61omas',      nombre: 'CRÉDITO 61 O MÁS (0%)',      creditoTipo: '61omas' },
+  { id: 'corresponsab',    nombre: 'CORRESPONSABILIDAD',         creditoTipo: 'corresp' }
+];
+
+// Margen esperado por tipo de vendedor (para sección NORMAL)
+const margenesNormal = {
+  mayoreo:         19,
+  menudeo:         27,
+  subdistribucion: 19
+};
+
+// Margen esperado para GDI's (siempre 17%)
+const margenGdis = 17;
+
+// ============================================================
+// FORMATEADORES
+// ============================================================
+const fmtMoneda = (n) => {
+  if (isNaN(n) || n === 0) return '0.00';
+  return n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+const fmtPct = (n, dec = 6) => {
+  if (isNaN(n)) return '0.000000';
+  return n.toLocaleString('es-MX', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+};
+const fmtMargen = (n) => {
+  if (isNaN(n)) return '0.0000';
+  return n.toLocaleString('es-MX', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+};
+
+// ============================================================
+// CONSTRUCCIÓN DE TABLAS
+// ============================================================
+function construirTabla(idTabla, prefijo) {
+  const tbody = document.getElementById(idTabla);
+  tbody.innerHTML = '';
+  conceptos.forEach(c => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${c.nombre}</td>
+      <td class="muted" id="${prefijo}_${c.id}_mrgEsper">19.000</td>
+      <td><input type="number" step="0.01" min="0" id="${prefijo}_${c.id}_importe" value="0" oninput="calcular()"></td>
+      <td><input type="number" step="0.0001" min="0" id="${prefijo}_${c.id}_margen" value="0" oninput="calcular()"></td>
+      <td class="computed" id="${prefijo}_${c.id}_utilidad">0.00</td>
+      <td class="computed" id="${prefijo}_${c.id}_factor">0.000000</td>
+      <td class="computed" id="${prefijo}_${c.id}_impFinal">0.00</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+construirTabla('tablaNormal',   'N');
+construirTabla('tablaEspecial', 'E');
+construirTabla('tablaGdis',     'G');
+
+// ============================================================
+// CÁLCULO PRINCIPAL
+// ============================================================
+function calcular() {
+  const tipoVendedor = document.getElementById('tipoVendedor').value;
+  const pctFactor    = parseFloat(document.getElementById('pctFactor').value) || 0;
+  const meta         = parseFloat(document.getElementById('metaMensual').value) || 0;
+  const vtaMes       = parseFloat(document.getElementById('ventaMes').value) || 0;
+
+  // ---------- % AVANCE ----------
+  // Según doc: dividir punto 5 (meta) entre punto 6 (venta).
+  // Pero la lógica de "alcance" coherente con el ejemplo (avance 100%) es venta/meta.
+  // Para reflejar el ejemplo del recibo, usamos venta/meta como avance real.
+  let pctAvance = 0;
+  if (meta > 0) {
+    pctAvance = (vtaMes / meta) * 100;
+  }
+  document.getElementById('pctAvance').textContent = pctAvance.toFixed(3) + '%';
+
+  // ---------- MARGEN ESPERADO ----------
+  const mrgEsperNormal = margenesNormal[tipoVendedor];
+
+  // ---------- TABLA NORMAL ----------
+  let totalImportes = 0;
+  totalImportes += calcularSeccion('N', mrgEsperNormal, 'normal', pctFactor);
+  totalImportes += calcularSeccion('E', null,           'especial', pctFactor);
+  totalImportes += calcularSeccion('G', margenGdis,     'gdis', pctFactor);
+
+  document.getElementById('totalImportes').textContent = '$' + fmtMoneda(totalImportes);
+
+  // ---------- DETECTAR TIPO DE VENDEDOR ----------
+  const esMenudeo = (tipoVendedor === 'menudeo');
+  const esMayoreoOSub = (tipoVendedor === 'mayoreo' || tipoVendedor === 'subdistribucion');
+
+  // Mostrar/ocultar paneles según tipo
+  document.getElementById('marketplaceBox').classList.toggle('visible', esMenudeo);
+  document.getElementById('guideMarketplace').style.display = esMenudeo ? 'block' : 'none';
+  document.getElementById('seccionGdis').style.display = esMenudeo ? 'none' : 'block';
+  document.getElementById('classificationBox').classList.toggle('visible', esMayoreoOSub);
+  document.getElementById('guideClasificacion').style.display = esMayoreoOSub ? 'block' : 'none';
+
+  // ---------- CÁLCULO DE % AVANCE ESPECÍFICO POR TIPO ----------
+  // Para Mayoreo/Subdistribución sin clasificación: la meta se reemplaza por la meta fija (1M o 600k)
+  let metaEfectiva = meta;
+  let pctAvanceEfectivo = pctAvance;
+  let labelFactorMeta = '% Avance';
+
+  if (esMayoreoOSub) {
+    const clasif = document.querySelector('input[name="clasificacion"]:checked')?.value || 'no';
+
+    // Auto-selección del subtipo según el tipo de vendedor elegido al inicio
+    // (solo si el usuario no ha elegido manualmente otra opción para este tipo)
+    const subtipoEsperado = (tipoVendedor === 'mayoreo') ? 'calle' : 'subdistribucion';
+    if (window._ultimoTipoVendedor !== tipoVendedor) {
+      const radioSubtipo = document.querySelector(`input[name="subtipo"][value="${subtipoEsperado}"]`);
+      if (radioSubtipo) radioSubtipo.checked = true;
+      window._ultimoTipoVendedor = tipoVendedor;
+    }
+
+    const subtipo = document.querySelector('input[name="subtipo"]:checked')?.value || subtipoEsperado;
+
+    // Mostrar/ocultar subtipo según clasificación
+    document.getElementById('subtipoRow').classList.toggle('hidden', clasif === 'si');
+
+    if (clasif === 'no') {
+      // Meta fija según subtipo
+      metaEfectiva = (subtipo === 'calle') ? 1000000 : 600000;
+      pctAvanceEfectivo = metaEfectiva > 0 ? (vtaMes / metaEfectiva) * 100 : 0;
+      labelFactorMeta = `% Avance vs meta fija $${metaEfectiva.toLocaleString('es-MX')}`;
+    }
+  }
+
+  // ---------- FACTOR POR META ----------
+  let factorMeta;
+  if (esMayoreoOSub) {
+    const clasif = document.querySelector('input[name="clasificacion"]:checked')?.value || 'no';
+    if (clasif === 'si') {
+      // Con clasificación Oro/Plata/Bronce → siempre 100%
+      factorMeta = 1;
+    } else {
+      // Sin clasificación → proporcional a la meta fija (capeado al 100%)
+      factorMeta = Math.min(pctAvanceEfectivo / 100, 1);
+    }
+  } else {
+    // Lógica original para menudeo (luego se ajusta con Marketplace)
+    factorMeta = (pctAvance >= 100) ? 1 : (pctAvance / 100);
+  }
+  document.getElementById('factorMeta').textContent = (factorMeta * 100).toFixed(2) + '%';
+
+  // ---------- COMISIÓN BASE ----------
+  let comisionFinal = totalImportes * factorMeta;
+
+  // ---------- REGLAS MARKETPLACE KSA (solo menudeo) ----------
+  if (esMenudeo) {
+    const ventaMkt = parseFloat(document.getElementById('ventaMarketplace').value) || 0;
+    const tieneMkt = ventaMkt >= 5000;
+
+    const statusEl = document.getElementById('marketplaceStatus');
+    if (tieneMkt) {
+      statusEl.className = 'marketplace-status ok';
+      statusEl.textContent = '✓ Vendió $5,000+ en Marketplace';
+    } else {
+      statusEl.className = 'marketplace-status no';
+      statusEl.textContent = 'No cumple Marketplace ($5,000 mín.)';
+    }
+
+    // Reglas KSA por tramos de avance:
+    // ≥100%                     -> 100% (sin importar Mkt)
+    // 70-99%  sin Mkt -> proporcional   | con Mkt -> 100%
+    // 51-69%  sin Mkt -> 0              | con Mkt -> 80%
+    // 0-50%   sin Mkt -> 0              | con Mkt -> proporcional
+    let factorMkt = 0;
+    let descripcionMkt = '';
+    if (pctAvance >= 100) {
+      factorMkt = 1;
+      descripcionMkt = 'Avance ≥ 100% → 100% comisión';
+    } else if (pctAvance >= 70) {
+      if (tieneMkt) {
+        factorMkt = 1;
+        descripcionMkt = 'Avance 70-99% con Marketplace → 100%';
+      } else {
+        factorMkt = pctAvance / 100;
+        descripcionMkt = 'Avance 70-99% sin Marketplace → proporcional';
+      }
+    } else if (pctAvance >= 51) {
+      if (tieneMkt) {
+        factorMkt = 0.80;
+        descripcionMkt = 'Avance 51-69% con Marketplace → 80%';
+      } else {
+        factorMkt = 0;
+        descripcionMkt = 'Avance 51-69% sin Marketplace → no se paga';
+      }
+    } else {
+      if (tieneMkt) {
+        factorMkt = pctAvance / 100;
+        descripcionMkt = 'Avance 0-50% con Marketplace → proporcional';
+      } else {
+        factorMkt = 0;
+        descripcionMkt = 'Avance 0-50% sin Marketplace → no se paga';
+      }
+    }
+
+    comisionFinal = totalImportes * factorMkt;
+
+    // Mostrar tarjeta de Factor por Marketplace
+    document.getElementById('factorMktItem').style.display = 'block';
+    document.getElementById('factorMktValue').textContent = (factorMkt * 100).toFixed(2) + '%';
+    document.getElementById('factorMktSub').textContent = descripcionMkt;
+  } else {
+    document.getElementById('factorMktItem').style.display = 'none';
+  }
+
+  document.getElementById('comisionFinal').textContent = '$' + fmtMoneda(comisionFinal);
+}
+
+// ============================================================
+// CÁLCULO DE UNA SECCIÓN
+// ============================================================
+function calcularSeccion(prefijo, mrgEsperFijo, tipoSeccion, pctFactor) {
+  let sumaImportes = 0;
+
+  conceptos.forEach(c => {
+    const importe = parseFloat(document.getElementById(`${prefijo}_${c.id}_importe`).value) || 0;
+    const margen  = parseFloat(document.getElementById(`${prefijo}_${c.id}_margen`).value) || 0;
+
+    // Margen esperado: en sección "especial" depende del margen del concepto
+    let mrgEsper;
+    if (tipoSeccion === 'especial') {
+      // Si margen < 19 → mrgEsper = margen del concepto; si ≥ 19 → 19
+      mrgEsper = (margen < 19) ? margen : 19;
+    } else {
+      mrgEsper = mrgEsperFijo;
+    }
+
+    // Mostrar margen esperado
+    document.getElementById(`${prefijo}_${c.id}_mrgEsper`).textContent = fmtPct(mrgEsper, 3);
+
+    // Utilidad = importe * (margen / 100)
+    const utilidad = importe * (margen / 100);
+    document.getElementById(`${prefijo}_${c.id}_utilidad`).textContent = fmtMoneda(utilidad);
+
+    // % Factor según tipo de crédito
+    let factor = 0;
+    if (mrgEsper > 0) {
+      // Base = (margen / mrgEsper) * pctFactor
+      const base = (margen / mrgEsper) * pctFactor;
+
+      switch (c.creditoTipo) {
+        case 'contado':
+        case '1a37':
+          factor = base;
+          break;
+        case '38a60':
+          factor = base / 2;
+          break;
+        case '61omas':
+          factor = 0;
+          break;
+        case 'corresp':
+          // NORMAL y ESPECIAL: factor/2 × -1
+          // GDI's: factor = 0
+          if (tipoSeccion === 'gdis') {
+            factor = 0;
+          } else {
+            factor = (base / 2) * -1;
+          }
+          break;
+      }
+    }
+
+    const factorEl = document.getElementById(`${prefijo}_${c.id}_factor`);
+    factorEl.textContent = fmtPct(factor, 6);
+    factorEl.classList.toggle('negative', factor < 0);
+
+    // $ Importe = % factor * utilidad / 100 (porque el factor está en porcentaje)
+    // OJO: en el recibo de ejemplo el factor 5.857489% × utilidad 76,382.42 = 4,474.07 ≈ 4,474.09
+    // Por tanto: importe = (factor/100) * utilidad
+    const importeFinal = (factor / 100) * utilidad;
+    sumaImportes += importeFinal;
+
+    const impFinalEl = document.getElementById(`${prefijo}_${c.id}_impFinal`);
+    impFinalEl.textContent = fmtMoneda(importeFinal);
+    impFinalEl.classList.toggle('negative', importeFinal < 0);
+  });
+
+  return sumaImportes;
+}
+
+// ============================================================
+// LIMPIAR
+// ============================================================
+function limpiarTodo() {
+  document.querySelectorAll('input[type="number"]').forEach(input => {
+    if (input.id === 'pctFactor') {
+      input.value = '';
+    } else {
+      input.value = 0;
+    }
+  });
+  calcular();
+}
+
+// ============================================================
+// LISTENERS
+// ============================================================
+document.getElementById('tipoVendedor').addEventListener('change', calcular);
+document.getElementById('pctFactor').addEventListener('input', calcular);
+document.getElementById('metaMensual').addEventListener('input', calcular);
+document.getElementById('ventaMes').addEventListener('input', calcular);
+document.getElementById('ventaMarketplace').addEventListener('input', calcular);
+
+// Listeners para radios de clasificación
+document.querySelectorAll('input[name="clasificacion"]').forEach(r => r.addEventListener('change', calcular));
+document.querySelectorAll('input[name="subtipo"]').forEach(r => r.addEventListener('change', calcular));
+
+// Cálculo inicial
+calcular();
+</script>
+
+</body>
+</html>
